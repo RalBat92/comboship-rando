@@ -1,12 +1,13 @@
-// ComboShip: Majora's Mask version of Ship of Harkinian's "Better Save Menu" choices. With the option on, pressing B in
-// the pause menu opens the save prompt, and on that prompt:
-//   Z = Restart: back to the entrance of the dungeon you are in, or to the last entrance you went through.
-//   R = Return to Spawn: back to South Clock Town.
+// ComboShip: Majora's Mask version of Ship of Harkinian's "Better Save Menu". With the option on, B in the pause menu
+// opens the save prompt (like "Pause Menu Save"). After answering it, the menu closes and a textbox asks:
+//   Continue         - keep playing
+//   Restart          - back to the entrance of the dungeon you are in, or to the last entrance you went through
+//   Return to Spawn  - back to South Clock Town
 // It gets Link out of a spot he is stuck in without resetting the game.
 #include <libultraship/bridge/consolevariablebridge.h>
 #include "2s2h/GameInteractor/GameInteractor.h"
 #include "2s2h/ShipInit.hpp"
-#include "2s2h/BenGui/Notification.h"
+#include "2s2h/CustomMessage/CustomMessage.h"
 #include "SavingEnhancements.h"
 
 extern "C" {
@@ -19,8 +20,9 @@ extern "C" {
 
 namespace {
 
-s32 sPendingEntrance = -1;
-bool sHintShown = false;
+enum class State { Idle, AskAfterUnpause, Asking, Warp };
+State sState = State::Idle;
+s32 sWarpEntrance = -1;
 
 s32 DungeonEntrance(s16 sceneId) {
     switch (sceneId) {
@@ -43,23 +45,71 @@ s32 DungeonEntrance(s16 sceneId) {
     }
 }
 
-} // namespace
-
-// Called from the pause menu's save prompt. toSpawn: true = South Clock Town, false = restart the area.
-extern "C" void ReturnToSpawn_Request(int toSpawn) {
+void Tick() {
     if (gPlayState == nullptr) {
+        sState = State::Idle;
         return;
     }
-    if (toSpawn) {
-        sPendingEntrance = ENTRANCE(SOUTH_CLOCK_TOWN, 0);
-    } else {
-        s32 dungeon = DungeonEntrance(gPlayState->sceneId);
-        sPendingEntrance = dungeon >= 0 ? dungeon : gSaveContext.save.entrance;
+    PlayState* play = gPlayState;
+    MessageContext* msgCtx = &play->msgCtx;
+    switch (sState) {
+        case State::Idle:
+            break;
+        case State::AskAfterUnpause:
+            // Wait for the pause menu to close completely.
+            if (play->pauseCtx.state != PAUSE_STATE_OFF || msgCtx->msgMode != MSGMODE_NONE ||
+                play->transitionTrigger != TRANS_TRIGGER_OFF) {
+                break;
+            }
+            CustomMessage::StartTextbox("Continue?\n%g"
+                                        "\xC3"
+                                        "Continue\nRestart\nReturn to Spawn");
+            sState = State::Asking;
+            break;
+        case State::Asking:
+            if (msgCtx->currentTextId != CUSTOM_MESSAGE_ID && msgCtx->msgMode == MSGMODE_NONE) {
+                sState = State::Idle; // closed some other way
+                break;
+            }
+            if (Message_GetState(msgCtx) == TEXT_STATE_CHOICE && Message_ShouldAdvance(play)) {
+                const s32 choice = msgCtx->choiceIndex;
+                Audio_PlaySfx(NA_SE_SY_DECIDE);
+                Message_CloseTextbox(play);
+                if (choice == 1) {
+                    s32 dungeon = DungeonEntrance(play->sceneId);
+                    sWarpEntrance = dungeon >= 0 ? dungeon : gSaveContext.save.entrance;
+                    sState = State::Warp;
+                } else if (choice == 2) {
+                    sWarpEntrance = ENTRANCE(SOUTH_CLOCK_TOWN, 0);
+                    sState = State::Warp;
+                } else {
+                    sState = State::Idle;
+                }
+            }
+            break;
+        case State::Warp:
+            if (msgCtx->msgMode != MSGMODE_NONE || play->transitionTrigger != TRANS_TRIGGER_OFF) {
+                break;
+            }
+            play->nextEntrance = (u16)sWarpEntrance;
+            gSaveContext.nextCutsceneIndex = 0;
+            gSaveContext.respawnFlag = 0;
+            play->transitionTrigger = TRANS_TRIGGER_START;
+            play->transitionType = TRANS_TYPE_FADE_BLACK;
+            sState = State::Idle;
+            break;
     }
 }
 
+} // namespace
+
 extern "C" int ReturnToSpawn_Enabled(void) {
     return CVAR ? 1 : 0;
+}
+
+// Called by the pause menu once the save prompt is answered.
+extern "C" void ReturnToSpawn_AskAfterUnpause(void) {
+    sState = State::AskAfterUnpause;
 }
 
 static void RegisterReturnToSpawn() {
@@ -70,37 +120,7 @@ static void RegisterReturnToSpawn() {
             *should = true;
         }
     });
-
-    COND_HOOK(OnGameStateUpdate, CVAR, []() {
-        if (gPlayState == nullptr) {
-            sPendingEntrance = -1;
-            return;
-        }
-        PauseContext* pauseCtx = &gPlayState->pauseCtx;
-        if (pauseCtx->state == PAUSE_STATE_SAVEPROMPT) {
-            if (!sHintShown) {
-                sHintShown = true;
-                Notification::Emit({
-                    .message = "Z: reiniciar la zona  |  R: volver a Ciudad Reloj",
-                    .remainingTime = 6.0f,
-                    .mute = true,
-                });
-            }
-        } else {
-            sHintShown = false;
-        }
-        // Waits until the pause menu has fully closed, then sends Link there.
-        if (sPendingEntrance < 0 || pauseCtx->state != PAUSE_STATE_OFF ||
-            gPlayState->transitionTrigger != TRANS_TRIGGER_OFF) {
-            return;
-        }
-        gPlayState->nextEntrance = (u16)sPendingEntrance;
-        gSaveContext.nextCutsceneIndex = 0;
-        gSaveContext.respawnFlag = 0;
-        gPlayState->transitionTrigger = TRANS_TRIGGER_START;
-        gPlayState->transitionType = TRANS_TYPE_FADE_BLACK;
-        sPendingEntrance = -1;
-    });
+    COND_HOOK(OnGameStateUpdate, CVAR, Tick);
 }
 
 static RegisterShipInitFunc initFunc(RegisterReturnToSpawn, { CVAR_NAME });

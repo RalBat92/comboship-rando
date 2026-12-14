@@ -28,8 +28,8 @@
 
 #include "2s2h/Enhancements/Songs/Songs.h"
 #include <libultraship/bridge/consolevariablebridge.h>
-void ReturnToSpawn_Request(int toSpawn);
 int ReturnToSpawn_Enabled(void);
+void ReturnToSpawn_AskAfterUnpause(void);
 
 #pragma increment_block_number "n64-us:128"
 
@@ -3584,7 +3584,16 @@ void KaleidoScope_Update(PlayState* play) {
 
                 case PAUSE_SAVEPROMPT_STATE_1:
                     if (CHECK_BTN_ALL(input->press.button, BTN_A) || CHECK_BTN_ALL(input->press.button, BTN_CUP)) {
-                        if (pauseCtx->promptChoice != PAUSE_PROMPT_YES) {
+                        if (pauseCtx->promptChoice != PAUSE_PROMPT_YES && ReturnToSpawn_Enabled()) {
+                            // ComboShip (Better Save Menu): "No" closes the menu and asks Continue / Restart /
+                            // Return to Spawn, like Ocarina.
+                            ReturnToSpawn_AskAfterUnpause();
+                            Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
+                            pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
+                            sPauseMenuVerticalOffset = -6240.0f;
+                            D_8082B90C = pauseCtx->roll;
+                            Audio_PlaySfx_PauseMenuOpenOrClose(SFX_PAUSE_MENU_CLOSE);
+                        } else if (pauseCtx->promptChoice != PAUSE_PROMPT_YES) {
                             Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
                             pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_RETURN_TO_MENU;
                         } else {
@@ -3624,16 +3633,6 @@ void KaleidoScope_Update(PlayState* play) {
                             }
                             sDelayTimer = 90;
                         }
-                    } else if (ReturnToSpawn_Enabled() && (CHECK_BTN_ALL(input->press.button, BTN_Z) ||
-                                                           CHECK_BTN_ALL(input->press.button, BTN_R))) {
-                        // ComboShip: Return to Spawn (R) / Restart the area (Z), see ReturnToSpawn.cpp.
-                        ReturnToSpawn_Request(CHECK_BTN_ALL(input->press.button, BTN_R));
-                        Audio_PlaySfx(NA_SE_SY_PIECE_OF_HEART);
-                        Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
-                        pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
-                        sPauseMenuVerticalOffset = -6240.0f;
-                        D_8082B90C = pauseCtx->roll;
-                        Audio_PlaySfx_PauseMenuOpenOrClose(SFX_PAUSE_MENU_CLOSE);
                     } else if (CHECK_BTN_ALL(input->press.button, BTN_START)) {
                         Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
                         pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
@@ -3656,6 +3655,9 @@ void KaleidoScope_Update(PlayState* play) {
                 case PAUSE_SAVEPROMPT_STATE_5:
                     if (CHECK_BTN_ALL(input->press.button, BTN_B) || CHECK_BTN_ALL(input->press.button, BTN_A) ||
                         CHECK_BTN_ALL(input->press.button, BTN_START) || (--sDelayTimer == 0)) {
+                        if (ReturnToSpawn_Enabled()) {
+                            ReturnToSpawn_AskAfterUnpause(); // ComboShip (Better Save Menu): saved, now ask
+                        }
                         Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
                         pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
                         sPauseMenuVerticalOffset = -6240.0f;
