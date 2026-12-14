@@ -345,6 +345,18 @@ bool Scene_CommandAlternateHeaderList(PlayState* play, SOH::ISceneCommand* cmd) 
     // osSyncPrintf("\n[ZU]sceneset time   =[%X]", gSaveContext.cutsceneIndex);
     // osSyncPrintf("\n[ZU]sceneset counter=[%X]", gSaveContext.sceneLayer);
 
+    // ComboShip: a teleport or warp can arrive with a scene layer this scene doesn't have; reading past the
+    // end of the list crashed the game. Treat a missing layer like a missing header: fall back to the base one.
+    const int32_t layerCount = static_cast<int32_t>(cmdHeaders->headers.size());
+    if (gSaveContext.sceneLayer != 0 && gSaveContext.sceneLayer - 1 >= layerCount) {
+        osSyncPrintf("\nscene layer %d out of range (%d headers)", gSaveContext.sceneLayer, layerCount);
+        if (gSaveContext.sceneLayer == 3 && layerCount >= 2 && cmdHeaders->headers[1] != nullptr) {
+            OTRScene_ExecuteCommands(play, std::static_pointer_cast<SOH::Scene>(cmdHeaders->headers[1]).get());
+            return true;
+        }
+        return false;
+    }
+
     if (gSaveContext.sceneLayer != 0) {
         SOH::Scene* desiredHeader =
             std::static_pointer_cast<SOH::Scene>(cmdHeaders->headers[gSaveContext.sceneLayer - 1]).get();
