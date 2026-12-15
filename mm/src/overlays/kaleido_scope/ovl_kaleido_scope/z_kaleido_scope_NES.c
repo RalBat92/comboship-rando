@@ -29,7 +29,9 @@
 #include "2s2h/Enhancements/Songs/Songs.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 int ReturnToSpawn_Enabled(void);
-void ReturnToSpawn_AskAfterUnpause(void);
+void ReturnToSpawn_ShowMenu(void);
+int ReturnToSpawn_PollChoice(void);
+#define PAUSE_SAVEPROMPT_COMBO_MENU 0x10 // ComboShip: Better Save Menu textbox
 
 #pragma increment_block_number "n64-us:128"
 
@@ -1042,7 +1044,8 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                 POLY_OPA_DISP = Gfx_DrawTexQuadIA8(POLY_OPA_DISP, gPauseNoENGTex, 48, 16, 16);
 
             } else if (((pauseCtx->state == PAUSE_STATE_SAVEPROMPT) &&
-                        (pauseCtx->savePromptState >= PAUSE_SAVEPROMPT_STATE_5)) ||
+                        (pauseCtx->savePromptState >= PAUSE_SAVEPROMPT_STATE_5) &&
+                        (pauseCtx->savePromptState != PAUSE_SAVEPROMPT_COMBO_MENU)) ||
                        (pauseCtx->state == PAUSE_STATE_GAMEOVER_8)) {
                 POLY_OPA_DISP = Gfx_DrawTexQuadIA8(POLY_OPA_DISP, gPauseSaveConfirmationENGTex, 152, 16, 0);
             } else if ((pauseCtx->state == PAUSE_STATE_GAMEOVER_CONTINUE_PROMPT) ||
@@ -3585,14 +3588,11 @@ void KaleidoScope_Update(PlayState* play) {
                 case PAUSE_SAVEPROMPT_STATE_1:
                     if (CHECK_BTN_ALL(input->press.button, BTN_A) || CHECK_BTN_ALL(input->press.button, BTN_CUP)) {
                         if (pauseCtx->promptChoice != PAUSE_PROMPT_YES && ReturnToSpawn_Enabled()) {
-                            // ComboShip (Better Save Menu): "No" closes the menu and asks Continue / Restart /
-                            // Return to Spawn, like Ocarina.
-                            ReturnToSpawn_AskAfterUnpause();
+                            // ComboShip (Better Save Menu): "No" asks Continue / Restart / Return to Spawn, still
+                            // paused, like Ocarina.
                             Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
-                            pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
-                            sPauseMenuVerticalOffset = -6240.0f;
-                            D_8082B90C = pauseCtx->roll;
-                            Audio_PlaySfx_PauseMenuOpenOrClose(SFX_PAUSE_MENU_CLOSE);
+                            pauseCtx->savePromptState = PAUSE_SAVEPROMPT_COMBO_MENU;
+                            ReturnToSpawn_ShowMenu();
                         } else if (pauseCtx->promptChoice != PAUSE_PROMPT_YES) {
                             Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
                             pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_RETURN_TO_MENU;
@@ -3656,9 +3656,24 @@ void KaleidoScope_Update(PlayState* play) {
                     if (CHECK_BTN_ALL(input->press.button, BTN_B) || CHECK_BTN_ALL(input->press.button, BTN_A) ||
                         CHECK_BTN_ALL(input->press.button, BTN_START) || (--sDelayTimer == 0)) {
                         if (ReturnToSpawn_Enabled()) {
-                            ReturnToSpawn_AskAfterUnpause(); // ComboShip (Better Save Menu): saved, now ask
+                            // ComboShip (Better Save Menu): saved, now ask, still paused.
+                            Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
+                            pauseCtx->savePromptState = PAUSE_SAVEPROMPT_COMBO_MENU;
+                            ReturnToSpawn_ShowMenu();
+                            break;
                         }
                         Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
+                        pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
+                        sPauseMenuVerticalOffset = -6240.0f;
+                        D_8082B90C = pauseCtx->roll;
+                        Audio_PlaySfx_PauseMenuOpenOrClose(SFX_PAUSE_MENU_CLOSE);
+                    }
+                    break;
+
+                case PAUSE_SAVEPROMPT_COMBO_MENU:
+                    // ComboShip (Better Save Menu): the Continue / Restart / Return to Spawn textbox is up. Close the
+                    // pause menu once it is answered; ReturnToSpawn.cpp does the warp after that.
+                    if (ReturnToSpawn_PollChoice() >= 0) {
                         pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
                         sPauseMenuVerticalOffset = -6240.0f;
                         D_8082B90C = pauseCtx->roll;

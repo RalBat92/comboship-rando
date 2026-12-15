@@ -1,5 +1,5 @@
 // ComboShip: Majora's Mask version of Ship of Harkinian's "Better Save Menu". With the option on, B in the pause menu
-// opens the save prompt (like "Pause Menu Save"). After answering it, the menu closes and a textbox asks:
+// opens the save prompt (like "Pause Menu Save"). After answering it, still paused, a textbox asks:
 //   Continue         - keep playing
 //   Restart          - back to the entrance of the dungeon you are in, or to the last entrance you went through
 //   Return to Spawn  - back to South Clock Town
@@ -20,8 +20,9 @@ extern "C" {
 
 namespace {
 
-enum class State { Idle, AskAfterUnpause, Asking, Warp };
+enum class State { Idle, Asking, Answered, Warp };
 State sState = State::Idle;
+s32 sChoice = -1;
 s32 sWarpEntrance = -1;
 
 s32 DungeonEntrance(s16 sceneId) {
@@ -45,6 +46,7 @@ s32 DungeonEntrance(s16 sceneId) {
     }
 }
 
+// Runs every frame, also while paused (the textbox is shown on top of the pause menu).
 void Tick() {
     if (gPlayState == nullptr) {
         sState = State::Idle;
@@ -54,41 +56,28 @@ void Tick() {
     MessageContext* msgCtx = &play->msgCtx;
     switch (sState) {
         case State::Idle:
-            break;
-        case State::AskAfterUnpause:
-            // Wait for the pause menu to close completely.
-            if (play->pauseCtx.state != PAUSE_STATE_OFF || msgCtx->msgMode != MSGMODE_NONE ||
-                play->transitionTrigger != TRANS_TRIGGER_OFF) {
-                break;
-            }
-            CustomMessage::StartTextbox("Continue?\n%g"
-                                        "\xC3"
-                                        "Continue\nRestart\nReturn to Spawn");
-            sState = State::Asking;
+        case State::Answered:
             break;
         case State::Asking:
-            if (msgCtx->currentTextId != CUSTOM_MESSAGE_ID && msgCtx->msgMode == MSGMODE_NONE) {
-                sState = State::Idle; // closed some other way
-                break;
-            }
             if (Message_GetState(msgCtx) == TEXT_STATE_CHOICE && Message_ShouldAdvance(play)) {
-                const s32 choice = msgCtx->choiceIndex;
+                sChoice = msgCtx->choiceIndex;
                 Audio_PlaySfx(NA_SE_SY_DECIDE);
                 Message_CloseTextbox(play);
-                if (choice == 1) {
+                if (sChoice == 1) {
                     s32 dungeon = DungeonEntrance(play->sceneId);
                     sWarpEntrance = dungeon >= 0 ? dungeon : gSaveContext.save.entrance;
-                    sState = State::Warp;
-                } else if (choice == 2) {
+                } else if (sChoice == 2) {
                     sWarpEntrance = ENTRANCE(SOUTH_CLOCK_TOWN, 0);
-                    sState = State::Warp;
                 } else {
-                    sState = State::Idle;
+                    sWarpEntrance = -1;
                 }
+                sState = State::Answered; // the pause menu reads the choice and closes
             }
             break;
         case State::Warp:
-            if (msgCtx->msgMode != MSGMODE_NONE || play->transitionTrigger != TRANS_TRIGGER_OFF) {
+            // After the pause menu has fully closed.
+            if (play->pauseCtx.state != PAUSE_STATE_OFF || msgCtx->msgMode != MSGMODE_NONE ||
+                play->transitionTrigger != TRANS_TRIGGER_OFF) {
                 break;
             }
             play->nextEntrance = (u16)sWarpEntrance;
@@ -107,9 +96,23 @@ extern "C" int ReturnToSpawn_Enabled(void) {
     return CVAR ? 1 : 0;
 }
 
-// Called by the pause menu once the save prompt is answered.
-extern "C" void ReturnToSpawn_AskAfterUnpause(void) {
-    sState = State::AskAfterUnpause;
+// Called by the pause menu once the save prompt is answered: shows the textbox on top of it.
+extern "C" void ReturnToSpawn_ShowMenu(void) {
+    CustomMessage::StartTextbox("Continue?\n%g"
+                                "\xC3"
+                                "Continue\nRestart\nReturn to Spawn");
+    sChoice = -1;
+    sState = State::Asking;
+}
+
+// -1 while the textbox waits for an answer; then 0 Continue, 1 Restart, 2 Return to Spawn (once).
+extern "C" int ReturnToSpawn_PollChoice(void) {
+    if (sState != State::Answered) {
+        return -1;
+    }
+    s32 choice = sChoice;
+    sState = sWarpEntrance >= 0 ? State::Warp : State::Idle;
+    return choice;
 }
 
 static void RegisterReturnToSpawn() {
