@@ -1354,7 +1354,7 @@ void BenMenu::AddEnhancements() {
         .CVar("gEnhancements.Saving.ReturnToSpawn")
         .Options(CheckboxOptions().Tooltip(
             "Like Ship of Harkinian's Better Save Menu. Press B in the pause menu to open the save prompt. After "
-            "answering it you can Continue, Restart (back to the dungeon entrance or the last entrance you went "
+            "answering it you can Continue, Return to Entrance (the door or loading zone you last came "
             "through) or Return to Spawn (South Clock Town). Handy when Link gets stuck."));
     AddWidget(path, "Remember Save Location", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Saving.RememberSaveLocation")

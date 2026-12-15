@@ -1,7 +1,7 @@
 // ComboShip: Majora's Mask version of Ship of Harkinian's "Better Save Menu". With the option on, B in the pause menu
 // opens the save prompt (like "Pause Menu Save"). After answering it, still paused, a textbox asks:
 //   Continue         - keep playing
-//   Restart          - back to the entrance of the dungeon you are in, or to the last entrance you went through
+//   Return to Entrance - back to the entrance Link last came through (the door or loading zone of this place)
 //   Return to Spawn  - back to South Clock Town
 // It gets Link out of a spot he is stuck in without resetting the game.
 #include <libultraship/bridge/consolevariablebridge.h>
@@ -25,27 +25,6 @@ State sState = State::Idle;
 s32 sChoice = -1;
 s32 sWarpEntrance = -1;
 
-s32 DungeonEntrance(s16 sceneId) {
-    switch (sceneId) {
-        case SCENE_MITURIN:
-        case SCENE_MITURIN_BS:
-            return ENTRANCE(WOODFALL_TEMPLE, 0);
-        case SCENE_HAKUGIN:
-        case SCENE_HAKUGIN_BS:
-            return ENTRANCE(SNOWHEAD_TEMPLE, 0);
-        case SCENE_SEA:
-        case SCENE_SEA_BS:
-            return ENTRANCE(GREAT_BAY_TEMPLE, 0);
-        case SCENE_INISIE_N:
-            return ENTRANCE(STONE_TOWER_TEMPLE, 0);
-        case SCENE_INISIE_R:
-        case SCENE_INISIE_BS:
-            return ENTRANCE(STONE_TOWER_TEMPLE_INVERTED, 0);
-        default:
-            return -1;
-    }
-}
-
 // Runs every frame, also while paused (the textbox is shown on top of the pause menu).
 void Tick() {
     if (gPlayState == nullptr) {
@@ -64,8 +43,8 @@ void Tick() {
                 Audio_PlaySfx(NA_SE_SY_DECIDE);
                 Message_CloseTextbox(play);
                 if (sChoice == 1) {
-                    s32 dungeon = DungeonEntrance(play->sceneId);
-                    sWarpEntrance = dungeon >= 0 ? dungeon : gSaveContext.save.entrance;
+                    // The entrance Link last came through: the door or loading zone of the place he is in.
+                    sWarpEntrance = gSaveContext.save.entrance;
                 } else if (sChoice == 2) {
                     sWarpEntrance = ENTRANCE(SOUTH_CLOCK_TOWN, 0);
                 } else {
@@ -100,12 +79,12 @@ extern "C" int ReturnToSpawn_Enabled(void) {
 extern "C" void ReturnToSpawn_ShowMenu(void) {
     CustomMessage::StartTextbox("Continue?\n%g"
                                 "\xC3"
-                                "Continue\nRestart\nReturn to Spawn");
+                                "Continue\nReturn to Entrance\nReturn to Spawn");
     sChoice = -1;
     sState = State::Asking;
 }
 
-// -1 while the textbox waits for an answer; then 0 Continue, 1 Restart, 2 Return to Spawn (once).
+// -1 while the textbox waits for an answer; then 0 Continue, 1 Return to Entrance, 2 Return to Spawn (once).
 extern "C" int ReturnToSpawn_PollChoice(void) {
     if (sState != State::Answered) {
         return -1;

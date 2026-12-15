@@ -3588,7 +3588,7 @@ void KaleidoScope_Update(PlayState* play) {
                 case PAUSE_SAVEPROMPT_STATE_1:
                     if (CHECK_BTN_ALL(input->press.button, BTN_A) || CHECK_BTN_ALL(input->press.button, BTN_CUP)) {
                         if (pauseCtx->promptChoice != PAUSE_PROMPT_YES && ReturnToSpawn_Enabled()) {
-                            // ComboShip (Better Save Menu): "No" asks Continue / Restart / Return to Spawn, still
+                            // ComboShip (Better Save Menu): "No" asks Continue / Return to Entrance / Return to Spawn, still
                             // paused, like Ocarina.
                             Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
                             pauseCtx->savePromptState = PAUSE_SAVEPROMPT_COMBO_MENU;
@@ -3671,7 +3671,7 @@ void KaleidoScope_Update(PlayState* play) {
                     break;
 
                 case PAUSE_SAVEPROMPT_COMBO_MENU:
-                    // ComboShip (Better Save Menu): the Continue / Restart / Return to Spawn textbox is up. Close the
+                    // ComboShip (Better Save Menu): the Continue / Return to Entrance / Return to Spawn textbox is up. Close the
                     // pause menu once it is answered; ReturnToSpawn.cpp does the warp after that.
                     if (ReturnToSpawn_PollChoice() >= 0) {
                         pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
