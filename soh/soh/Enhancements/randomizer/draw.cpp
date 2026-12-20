@@ -4,6 +4,7 @@
 #include "soh/Enhancements/randomizer/randomizer.h"
 #include "dungeon.h"
 #include "logic.h"
+#include "SongNotes.h"
 
 extern "C" {
 #include "soh_assets.h"
@@ -1010,6 +1011,22 @@ extern "C" void Randomizer_DrawBossSoul(PlayState* play, GetItemEntry* getItemEn
 }
 
 extern "C" void Randomizer_DrawOcarinaButton(PlayState* play, GetItemEntry* getItemEntry) {
+    const Rando::SongNote* songNote = Rando::GetSongNote(static_cast<RandomizerGet>(getItemEntry->drawItemId));
+    if (songNote != nullptr) {
+        Gfx* symbols[] = {
+            (Gfx*)gGiSongNoteSymbolADL,     (Gfx*)gGiSongNoteSymbolCUpDL,    (Gfx*)gGiSongNoteSymbolCDownDL,
+            (Gfx*)gGiSongNoteSymbolCLeftDL, (Gfx*)gGiSongNoteSymbolCRightDL,
+        };
+        OPEN_DISPS(play->state.gfxCtx);
+        Gfx_SetupDL_25Opa(play->state.gfxCtx);
+        gSPMatrix(POLY_OPA_DISP++, Matrix_NewMtx(play->state.gfxCtx, (char*)__FILE__, __LINE__),
+                  G_MTX_MODELVIEW | G_MTX_LOAD);
+        gSPDisplayList(POLY_OPA_DISP++, (Gfx*)gGiSongNoteBodyDL);
+        gSPDisplayList(POLY_OPA_DISP++, symbols[songNote->button - RG_OCARINA_A_BUTTON]);
+        CLOSE_DISPS(play->state.gfxCtx);
+        return;
+    }
+
     Color_RGB8 aButtonColor = { 80, 150, 255 };
     if (CVarGetInteger(CVAR_COSMETIC("HUD.AButton.Changed"), 0)) {
         aButtonColor = CVarGetColor24(CVAR_COSMETIC("HUD.AButton.Value"), aButtonColor);
@@ -1146,6 +1163,33 @@ extern "C" void Randomizer_DrawLadder(PlayState* play, GetItemEntry* getItemEntr
               G_MTX_MODELVIEW | G_MTX_LOAD);
 
     gSPDisplayList(POLY_OPA_DISP++, (Gfx*)gGiClimbDL);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
+extern "C" void Randomizer_DrawFairyEssence(PlayState* play, GetItemEntry* getItemEntry) {
+    OPEN_DISPS(play->state.gfxCtx);
+
+    Gfx_SetupDL_25Opa(play->state.gfxCtx);
+    gSPMatrix(POLY_OPA_DISP++, Matrix_NewMtx(play->state.gfxCtx, (char*)__FILE__, __LINE__),
+              G_MTX_MODELVIEW | G_MTX_LOAD);
+    gSPDisplayList(POLY_OPA_DISP++, (Gfx*)gGiFairyEssenceDL);
+
+    Gfx_SetupDL_25Xlu(play->state.gfxCtx);
+    gSPMatrix(POLY_XLU_DISP++, Matrix_NewMtx(play->state.gfxCtx, (char*)__FILE__, __LINE__),
+              G_MTX_MODELVIEW | G_MTX_LOAD);
+    gSPDisplayList(POLY_XLU_DISP++, (Gfx*)gGiFairyEssenceWingsDL);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
+extern "C" void Randomizer_DrawAgilityEmblem(PlayState* play, GetItemEntry* getItemEntry) {
+    OPEN_DISPS(play->state.gfxCtx);
+
+    Gfx_SetupDL_25Opa(play->state.gfxCtx);
+    gSPMatrix(POLY_OPA_DISP++, Matrix_NewMtx(play->state.gfxCtx, (char*)__FILE__, __LINE__),
+              G_MTX_MODELVIEW | G_MTX_LOAD);
+    gSPDisplayList(POLY_OPA_DISP++, (Gfx*)gGiAgilityEmblemDL);
 
     CLOSE_DISPS(play->state.gfxCtx);
 }

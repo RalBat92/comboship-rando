@@ -1631,6 +1631,14 @@ typedef enum {
 
     // #### `result`
     // ```c
+    // CHECK_QUEST_ITEM(QUEST_SONG_MINUET + i)
+    // ```
+    // #### `args`
+    // - `int32_t` (QUEST_SONG_MINUET + i - promoted from `s16`)
+    VB_HAVE_OCARINA_SONG,
+
+    // #### `result`
+    // ```c
     // var >= gSaveContext.health && gSaveContext.health > 0
     // ```
     // #### `args`
@@ -2608,6 +2616,14 @@ typedef enum {
 
     // #### `result`
     // ```c
+    // true
+    // ```
+    // #### `args`
+    // - `*Player`
+    VB_PLAYER_ROLL,
+
+    // #### `result`
+    // ```c
     // false
     // ```
     // #### `args`
@@ -2634,6 +2650,14 @@ typedef enum {
     // #### `args`
     // - `Player*`
     VB_PLAYER_SPAWN_SWIMMING,
+
+    // #### `result`
+    // ```c
+    // CHECK_BTN_ALL(sControlInput->cur.button, BTN_Z)
+    // ```
+    // #### `args`
+    // - `*Player`
+    VB_PLAYER_Z_TARGET,
 
     // #### `result`
     // ```c

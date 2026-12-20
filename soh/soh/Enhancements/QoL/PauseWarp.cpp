@@ -3,6 +3,7 @@
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
 #include "soh/Enhancements/custom-message/CustomMessageTypes.h"
 #include "soh/ShipInit.hpp"
+#include "soh/Enhancements/randomizer/SongNotes.h"
 
 extern "C" {
 #include "functions.h"
@@ -127,7 +128,7 @@ static void PauseWarp_HandleSelection() {
                                   Flags_GetRandomizerInf(RAND_INF_HAS_OCARINA_C_UP);
                         break;
                 }
-                if (!canplay) {
+                if (!canplay || !Randomizer_HasNotesForSong(song)) {
                     return;
                 }
             }
