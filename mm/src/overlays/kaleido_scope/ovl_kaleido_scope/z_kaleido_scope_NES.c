@@ -970,7 +970,8 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
         }
     }
 
-    if ((CVarGetInteger("gEnhancements.Saving.PauseSave", 0) || ReturnToSpawn_Enabled()) || CVarGetInteger("gEnhancements.Kaleido.GameOver", 0)) {
+    if ((CVarGetInteger("gEnhancements.Saving.PauseSave", 0) || ReturnToSpawn_Enabled()) ||
+        CVarGetInteger("gEnhancements.Kaleido.GameOver", 0)) {
         Gfx_SetupDL42_Opa(gfxCtx);
         if ((pauseCtx->state == PAUSE_STATE_SAVEPROMPT) || IS_PAUSE_STATE_GAMEOVER(pauseCtx)) {
             KaleidoScope_UpdatePrompt(play);
@@ -3588,8 +3589,8 @@ void KaleidoScope_Update(PlayState* play) {
                 case PAUSE_SAVEPROMPT_STATE_1:
                     if (CHECK_BTN_ALL(input->press.button, BTN_A) || CHECK_BTN_ALL(input->press.button, BTN_CUP)) {
                         if (pauseCtx->promptChoice != PAUSE_PROMPT_YES && ReturnToSpawn_Enabled()) {
-                            // ComboShip (Better Save Menu): "No" asks Continue / Return to Entrance / Return to Spawn, still
-                            // paused, like Ocarina.
+                            // ComboShip (Better Save Menu): "No" asks Continue / Return to Entrance / Return to Spawn,
+                            // still paused, like Ocarina.
                             Interface_SetAButtonDoAction(play, DO_ACTION_NONE);
                             pauseCtx->savePromptState = PAUSE_SAVEPROMPT_COMBO_MENU;
                             ReturnToSpawn_ShowMenu();
@@ -3671,8 +3672,8 @@ void KaleidoScope_Update(PlayState* play) {
                     break;
 
                 case PAUSE_SAVEPROMPT_COMBO_MENU:
-                    // ComboShip (Better Save Menu): the Continue / Return to Entrance / Return to Spawn textbox is up. Close the
-                    // pause menu once it is answered; ReturnToSpawn.cpp does the warp after that.
+                    // ComboShip (Better Save Menu): the Continue / Return to Entrance / Return to Spawn textbox is up.
+                    // Close the pause menu once it is answered; ReturnToSpawn.cpp does the warp after that.
                     if (ReturnToSpawn_PollChoice() >= 0) {
                         pauseCtx->savePromptState = PAUSE_SAVEPROMPT_STATE_3;
                         sPauseMenuVerticalOffset = -6240.0f;
