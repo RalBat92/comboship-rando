@@ -8,7 +8,7 @@ name: Build Artifacts
 on:
   pull_request:
   push:
-    branches: [develop]
+    branches: [develop, ralbat-rando]
     paths:
       - 'libultraship/**'
       - 'soh/**'
