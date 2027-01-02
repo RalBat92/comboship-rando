@@ -1,5 +1,6 @@
 ﻿#include "SohMenu.h"
 #include <soh/Enhancements/enhancementTypes.h>
+#include "soh/Enhancements/Doom/Doom.h"
 #include "soh/Enhancements/SwitchAge.h"
 #include "soh/Enhancements/AdultMasks.h"
 #include "soh/Enhancements/BunnyHood.h"
@@ -856,6 +857,13 @@ void SohMenu::AddMenuEnhancements() {
         .CVar(CVAR_ENHANCEMENT("DisableLinkSpinWithGoronPot"))
         .RaceDisable(false)
         .Options(CheckboxOptions().Tooltip("Link will not spin when the Goron Pot starts to spin."));
+    AddWidget(path, "Unleash DOOM", WIDGET_BUTTON)
+        .RaceDisable(true)
+        .Callback([](WidgetInfo& info) { Doom_Start("Test"); })
+        .Options(ButtonOptions().Tooltip(
+            "Plays DOOM, the end of Hyrule (about 2 and a quarter minutes): a black hole swallows Hyrule "
+            "Field and Link. In this test version Link wakes up in his house afterwards: "
+            "nothing is erased and the game is not saved."));
     AddWidget(path, "Hide Sheath Without Sword", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_ENHANCEMENT("HideSheathWithoutSword"))
         .RaceDisable(false)
